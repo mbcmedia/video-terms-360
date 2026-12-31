@@ -47,7 +47,7 @@ h2{color:#fff;font-size:26px;margin:36px 0 4px}
 .builder label{display:block;color:#FDBA74;font-size:13px;font-weight:700;margin-bottom:6px}
 #scene{width:100%;padding:13px 14px;font-size:15px;border-radius:10px;border:1px solid #475569;background:#0F172A;color:#fff;outline:none;margin-top:14px}
 #scene:focus,.builder select:focus{border-color:#F97316}
-.builder-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.builder-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:14px}
 .builder select{width:100%;padding:11px 10px;border-radius:10px;border:1px solid #475569;background:#0F172A;color:#E2E8F0;font-size:14px;outline:none}
 .builder-output{display:block;background:#0F172A;border:1px solid #334155;border-radius:10px;padding:14px;color:#7DD3FC;font-family:ui-monospace,Consolas,monospace;font-size:14px;word-break:break-word;margin-top:16px;min-height:54px}
 .builder-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -55,6 +55,7 @@ h2{color:#fff;font-size:26px;margin:36px 0 4px}
 .builder button:hover{border-color:#F97316;color:#F97316}
 .builder .primary{background:#F97316;border-color:#F97316;color:#fff;font-weight:800}
 .builder .primary:hover{color:#fff;filter:brightness(1.08)}
+@media(max-width:1020px){.builder-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.builder-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.builder-grid{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
 .empty{color:#94A3B8;text-align:center;padding:60px 0;display:none}
@@ -68,7 +69,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 40px;color:#64748B;font-siz
 <p class="desc">움직임부터 연출까지 10개 분야, 분야마다 36가지 용어를 정리했습니다. 각 카드의 영어 프롬프트 예시는 AI 영상·이미지 생성이나 촬영 지시에 그대로 복사해 쓸 수 있습니다.</p>
 <section class="builder" aria-labelledby="builder-title">
 <h3 id="builder-title">프롬프트 조합기</h3>
-<p>장면을 한 줄로 적고, 시점·구도·움직임·렌즈·조명·색보정에서 하나씩 골라보세요. 아래에 복사할 수 있는 영어 프롬프트가 바로 완성됩니다.</p>
+<p>장면을 한 줄로 적고, 핵심 6개 분야(시점·구도·움직임·렌즈·조명·색보정)에서 하나씩 골라보세요. VFX·연출·편집·사운드는 필요할 때만 더하면 됩니다. 아래에 복사할 수 있는 영어 프롬프트가 바로 완성됩니다.</p>
 <label for="scene" style="margin-top:14px">장면 설명 (영어 권장)</label>
 <input id="scene" type="text" placeholder="예: a lone traveler crossing a neon-lit alley at dawn" autocomplete="off">
 <div class="builder-grid" id="builderFields"></div>
@@ -105,7 +106,7 @@ const chips=document.getElementById('chips');
 document.getElementById('search').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render();});
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 
-const BUILDER_CATEGORIES=["시점·숏 타입","구도·프레이밍","움직임","렌즈·카메라","조명","색보정·컬러"];
+const BUILDER_CATEGORIES=["시점·숏 타입","구도·프레이밍","움직임","렌즈·카메라","조명","색보정·컬러","VFX·합성","연출·스토리텔링","편집·전환","사운드"];
 const BUILDER_DEFAULTS={"시점·숏 타입":"Walking POV","구도·프레이밍":"Rule of Thirds","움직임":"Gimbal Glide","렌즈·카메라":"Depth of Field","조명":"Golden Hour","색보정·컬러":"Teal and Orange"};
 const builderFields=document.getElementById('builderFields');
 const builderSelects={};
@@ -113,7 +114,7 @@ BUILDER_CATEGORIES.forEach(name=>{
   const cat=DATA.find(c=>c.name===name);
   const wrap=document.createElement('div');
   const label=document.createElement('label');
-  label.textContent=name;
+  label.textContent=name+(BUILDER_DEFAULTS[name]?"":" (선택)");
   label.htmlFor='builder-'+SLUGS[name];
   const select=document.createElement('select');
   select.id=label.htmlFor;
@@ -126,7 +127,7 @@ BUILDER_CATEGORIES.forEach(name=>{
     option.value=t.prompt;
     option.textContent=t.term;
     select.appendChild(option);
-    if(t.term.startsWith(BUILDER_DEFAULTS[name]))select.value=t.prompt;
+    if(BUILDER_DEFAULTS[name]&&t.term.startsWith(BUILDER_DEFAULTS[name]))select.value=t.prompt;
   });
   select.addEventListener('change',updateBuilder);
   wrap.append(label,select);
@@ -142,7 +143,12 @@ document.getElementById('scene').addEventListener('input',updateBuilder);
 document.getElementById('randomCombo').onclick=()=>{
   BUILDER_CATEGORIES.forEach(name=>{
     const select=builderSelects[name];
-    select.selectedIndex=1+Math.floor(Math.random()*(select.options.length-1));
+    // 핵심 6개는 항상, 선택 4개는 절반 확률로 포함
+    if(BUILDER_DEFAULTS[name]||Math.random()<0.5){
+      select.selectedIndex=1+Math.floor(Math.random()*(select.options.length-1));
+    }else{
+      select.selectedIndex=0;
+    }
   });
   updateBuilder();
 };
